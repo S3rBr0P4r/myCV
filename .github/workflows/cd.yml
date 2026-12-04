@@ -151,14 +151,7 @@ jobs:
                -e DeepL__TimeoutSeconds=${{ vars.DEEPL_TIMEOUT_SECONDS }} \
                -l "wud.watch=false" \
                $IMAGE:$VERSION && \
-             { for i in \$(seq 1 10); do \
-                 docker network connect --ip ${{ secrets.API_CONTAINER_NETWORK_LINK_IP }} npm_network mycv-api && exit 0; \
-                 echo connect attempt \$i failed, retrying; \
-                 sleep 2; \
-               done; \
-               echo network connect failed after 10 attempts, npm_network endpoints: >&2; \
-               docker network inspect npm_network --format '{{range .Containers}}{{.Name}}={{.IPv4Address}} {{end}}' >&2; \
-               exit 1; }"
+             docker network connect --ip ${{ secrets.API_CONTAINER_NETWORK_LINK_IP }} npm_network mycv-api"
 
   health-check:
     name: Health check
@@ -225,14 +218,7 @@ jobs:
                -e BACKEND_PORT=${{ vars.BACKEND_PORT }} \
                -l "wud.watch=false" \
                $IMAGE:$VERSION && \
-             { for i in \$(seq 1 10); do \
-                 docker network connect --ip ${{ secrets.FRONTEND_CONTAINER_NETWORK_LINK_IP }} npm_network mycv-frontend && exit 0; \
-                 echo connect attempt \$i failed, retrying; \
-                 sleep 2; \
-               done; \
-               echo network connect failed after 10 attempts, npm_network endpoints: >&2; \
-               docker network inspect npm_network --format '{{range .Containers}}{{.Name}}={{.IPv4Address}} {{end}}' >&2; \
-               exit 1; }"
+             docker network connect --ip ${{ secrets.FRONTEND_CONTAINER_NETWORK_LINK_IP }} npm_network mycv-frontend"
 
   health-check-frontend:
     name: Frontend health check
