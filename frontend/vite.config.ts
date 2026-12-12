@@ -1,6 +1,9 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import launchSettings from '../backend/src/Properties/launchSettings.json';
+
+const backendUrl = new URL(launchSettings.profiles.Backend.applicationUrl).origin;
 
 export default defineConfig({
   root: 'src',
@@ -14,7 +17,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:60355',
+        target: backendUrl,
         changeOrigin: true,
       },
     },
@@ -26,7 +29,7 @@ export default defineConfig({
     setupFiles: ['../tests/test-setup.ts'],
     css: true,
     env: {
-      VITE_API_URL: 'http://localhost:60355/api/v1/cv',
+      VITE_API_URL: `${backendUrl}/api/v1/cv`,
     },
   },
 });

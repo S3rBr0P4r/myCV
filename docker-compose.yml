@@ -9,8 +9,9 @@ services:
     image: ghcr.io/<owner>/<repo>/mycv-api:latest
     restart: unless-stopped
     ports:
-      - "60355:60355"
+      - "${BACKEND_PORT}:${BACKEND_PORT}"
     environment:
+      - ASPNETCORE_URLS=http://+:${BACKEND_PORT}
       - ASPNETCORE_ENVIRONMENT=Production
       - AllowedHosts=${ALLOWED_HOSTS}
       - CvSource__FilePath=/data/cv.docx

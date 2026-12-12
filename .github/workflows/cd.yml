@@ -48,12 +48,6 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
 
-      - name: Create Docker network
-        run: |
-          ssh -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
-            "docker network create mycv-net 2>/dev/null || true"
-
       - name: Log in to GHCR on server
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -131,18 +125,16 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
             ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
-            "docker network inspect npm_network >/dev/null && \
-             docker pull $IMAGE:$VERSION && \
+            "docker pull $IMAGE:$VERSION && \
              (docker rm -f mycv-api || true) && \
              docker run -d --name mycv-api --restart unless-stopped \
-               --network mycv-net --network-alias mycv-api \
-               --ip ${{ secrets.API_CONTAINER_IP }} \
-               -p ${{ vars.BACKEND_PORT }}:${{ vars.BACKEND_PORT }} \
+               --network host \
                -v /opt/mycv/data:/app/Infrastructure/Data \
                -e CvSource__FilePath=Infrastructure/Data/cv.docx \
                -e CvSource__AllowedDirectory=Infrastructure/Data \
                -e SocialLinks__LinkedIn=${{ vars.SOCIAL_LINKS_LINKEDIN }} \
                -e SocialLinks__GitHub=${{ vars.SOCIAL_LINKS_GITHUB }} \
+               -e ASPNETCORE_URLS=http://+:${{ vars.BACKEND_PORT }} \
                -e AllowedHosts=* \
                -e Cors__FrontendUrl=${{ vars.FRONTEND_URL }} \
                -e Discord__ErrorWebhookUrl=${{ secrets.DISCORD_ERROR_WEBHOOK_URL }} \
@@ -150,8 +142,7 @@ jobs:
                -e DeepL__AuthKey=${{ secrets.DEEPL_AUTH_KEY }} \
                -e DeepL__TimeoutSeconds=${{ vars.DEEPL_TIMEOUT_SECONDS }} \
                -l "wud.watch=false" \
-               $IMAGE:$VERSION && \
-             docker network connect --ip ${{ secrets.API_CONTAINER_NETWORK_LINK_IP }} npm_network mycv-api"
+               $IMAGE:$VERSION"
 
   health-check:
     name: Health check
@@ -206,19 +197,15 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
             ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
-            "docker network inspect npm_network >/dev/null && \
-             docker pull $IMAGE:$VERSION && \
+            "docker pull $IMAGE:$VERSION && \
              (docker rm -f mycv-frontend || true) && \
              docker run -d --name mycv-frontend --restart unless-stopped \
-               --network mycv-net \
-               --ip ${{ secrets.FRONTEND_CONTAINER_IP }} \
-               -p ${{ vars.FRONTEND_PORT }}:${{ vars.FRONTEND_PORT }} \
+               --network host \
                -e PORT=${{ vars.FRONTEND_PORT }} \
                -e FRONTEND_URL=${{ vars.FRONTEND_URL }} \
                -e BACKEND_PORT=${{ vars.BACKEND_PORT }} \
                -l "wud.watch=false" \
-               $IMAGE:$VERSION && \
-             docker network connect --ip ${{ secrets.FRONTEND_CONTAINER_NETWORK_LINK_IP }} npm_network mycv-frontend"
+               $IMAGE:$VERSION"
 
   health-check-frontend:
     name: Frontend health check

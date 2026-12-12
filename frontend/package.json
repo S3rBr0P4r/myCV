@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "predev": "npx kill-port 5173 60354 60355",
+    "predev": "node scripts/dev-prep.mjs",
     "dev": "concurrently -n FE,BE -c cyan,green \"npm run dev:fe\" \"npm run dev:be\"",
     "dev:fe": "vite",
     "dev:be": "cd ../backend && dotnet run --project src/Backend.csproj",
