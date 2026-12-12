@@ -1,9 +1,20 @@
 /// <reference types="vitest" />
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import launchSettings from '../backend/src/Properties/launchSettings.json';
 
-const backendUrl = new URL(launchSettings.profiles.Backend.applicationUrl).origin;
+const launchSettingsPath = fileURLToPath(
+  new URL('../backend/src/Properties/launchSettings.json', import.meta.url),
+);
+
+function readBackendOrigin(): string {
+  if (!existsSync(launchSettingsPath)) return '';
+  const { profiles } = JSON.parse(readFileSync(launchSettingsPath, 'utf8'));
+  return new URL(profiles.Backend.applicationUrl).origin;
+}
+
+const backendOrigin = readBackendOrigin();
 
 export default defineConfig({
   root: 'src',
@@ -17,7 +28,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: backendUrl,
+        target: backendOrigin,
         changeOrigin: true,
       },
     },
@@ -29,7 +40,7 @@ export default defineConfig({
     setupFiles: ['../tests/test-setup.ts'],
     css: true,
     env: {
-      VITE_API_URL: `${backendUrl}/api/v1/cv`,
+      VITE_API_URL: `${backendOrigin}/api/v1/cv`,
     },
   },
 });
